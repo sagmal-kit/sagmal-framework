@@ -1,0 +1,3 @@
+%%MatrixMarket matrix coordinate integer general
+% Small case of K1: 3 x 0, so x is empty and each y(i) is zero().
+3 0 0

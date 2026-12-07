@@ -1,0 +1,70 @@
+sagmal-cases 1
+part spgemm
+seed 1
+# The small public cases of the kernel K2. A tool writes this index, the mask
+# files and the expected files from the matrices <input>/<input>.mtx and
+# <input>/<input>-b.mtx (no -b file: B is A); do not edit them.
+# <key> <p_semiring> <p_mask> <a> <b> <mask or -> <expected> <products or ->
+rect/plus-times/none plus-times none rect/rect.mtx rect/rect-b.mtx - rect/plus-times/none.expected.txt -
+rect/plus-times/random plus-times random rect/rect.mtx rect/rect-b.mtx rect/mask-random.txt rect/plus-times/random.expected.txt 12
+rect/plus-times/zeros plus-times zeros rect/rect.mtx rect/rect-b.mtx rect/mask-zeros.txt rect/plus-times/zeros.expected.txt 0
+rect/plus-times/ones plus-times ones rect/rect.mtx rect/rect-b.mtx rect/mask-ones.txt rect/plus-times/ones.expected.txt 15
+rect/plus-pair/none plus-pair none rect/rect.mtx rect/rect-b.mtx - rect/plus-pair/none.expected.txt -
+rect/plus-pair/random plus-pair random rect/rect.mtx rect/rect-b.mtx rect/mask-random.txt rect/plus-pair/random.expected.txt 12
+rect/plus-pair/zeros plus-pair zeros rect/rect.mtx rect/rect-b.mtx rect/mask-zeros.txt rect/plus-pair/zeros.expected.txt 0
+rect/plus-pair/ones plus-pair ones rect/rect.mtx rect/rect-b.mtx rect/mask-ones.txt rect/plus-pair/ones.expected.txt 15
+rect/plus-second/none plus-second none rect/rect.mtx rect/rect-b.mtx - rect/plus-second/none.expected.txt -
+rect/plus-second/random plus-second random rect/rect.mtx rect/rect-b.mtx rect/mask-random.txt rect/plus-second/random.expected.txt 12
+rect/plus-second/zeros plus-second zeros rect/rect.mtx rect/rect-b.mtx rect/mask-zeros.txt rect/plus-second/zeros.expected.txt 0
+rect/plus-second/ones plus-second ones rect/rect.mtx rect/rect-b.mtx rect/mask-ones.txt rect/plus-second/ones.expected.txt 15
+square/plus-times/none plus-times none square/square.mtx square/square.mtx - square/plus-times/none.expected.txt -
+square/plus-times/random plus-times random square/square.mtx square/square.mtx square/mask-random.txt square/plus-times/random.expected.txt 15
+square/plus-times/a plus-times a square/square.mtx square/square.mtx square/mask-a.txt square/plus-times/a.expected.txt 14
+square/plus-pair/none plus-pair none square/square.mtx square/square.mtx - square/plus-pair/none.expected.txt -
+square/plus-pair/random plus-pair random square/square.mtx square/square.mtx square/mask-random.txt square/plus-pair/random.expected.txt 15
+square/plus-pair/a plus-pair a square/square.mtx square/square.mtx square/mask-a.txt square/plus-pair/a.expected.txt 14
+square/plus-second/none plus-second none square/square.mtx square/square.mtx - square/plus-second/none.expected.txt -
+square/plus-second/random plus-second random square/square.mtx square/square.mtx square/mask-random.txt square/plus-second/random.expected.txt 15
+square/plus-second/a plus-second a square/square.mtx square/square.mtx square/mask-a.txt square/plus-second/a.expected.txt 14
+empty-rows/plus-times/none plus-times none empty-rows/empty-rows.mtx empty-rows/empty-rows-b.mtx - empty-rows/plus-times/none.expected.txt -
+empty-rows/plus-times/random plus-times random empty-rows/empty-rows.mtx empty-rows/empty-rows-b.mtx empty-rows/mask-random.txt empty-rows/plus-times/random.expected.txt 8
+empty-rows/plus-pair/none plus-pair none empty-rows/empty-rows.mtx empty-rows/empty-rows-b.mtx - empty-rows/plus-pair/none.expected.txt -
+empty-rows/plus-pair/random plus-pair random empty-rows/empty-rows.mtx empty-rows/empty-rows-b.mtx empty-rows/mask-random.txt empty-rows/plus-pair/random.expected.txt 8
+empty-rows/plus-second/none plus-second none empty-rows/empty-rows.mtx empty-rows/empty-rows-b.mtx - empty-rows/plus-second/none.expected.txt -
+empty-rows/plus-second/random plus-second random empty-rows/empty-rows.mtx empty-rows/empty-rows-b.mtx empty-rows/mask-random.txt empty-rows/plus-second/random.expected.txt 8
+one-entry/plus-times/none plus-times none one-entry/one-entry.mtx one-entry/one-entry-b.mtx - one-entry/plus-times/none.expected.txt -
+one-entry/plus-times/random plus-times random one-entry/one-entry.mtx one-entry/one-entry-b.mtx one-entry/mask-random.txt one-entry/plus-times/random.expected.txt 1
+one-entry/plus-pair/none plus-pair none one-entry/one-entry.mtx one-entry/one-entry-b.mtx - one-entry/plus-pair/none.expected.txt -
+one-entry/plus-pair/random plus-pair random one-entry/one-entry.mtx one-entry/one-entry-b.mtx one-entry/mask-random.txt one-entry/plus-pair/random.expected.txt 1
+one-entry/plus-second/none plus-second none one-entry/one-entry.mtx one-entry/one-entry-b.mtx - one-entry/plus-second/none.expected.txt -
+one-entry/plus-second/random plus-second random one-entry/one-entry.mtx one-entry/one-entry-b.mtx one-entry/mask-random.txt one-entry/plus-second/random.expected.txt 1
+no-rows/plus-times/none plus-times none no-rows/no-rows.mtx no-rows/no-rows-b.mtx - no-rows/plus-times/none.expected.txt -
+no-rows/plus-times/random plus-times random no-rows/no-rows.mtx no-rows/no-rows-b.mtx no-rows/mask-random.txt no-rows/plus-times/random.expected.txt 0
+no-rows/plus-pair/none plus-pair none no-rows/no-rows.mtx no-rows/no-rows-b.mtx - no-rows/plus-pair/none.expected.txt -
+no-rows/plus-pair/random plus-pair random no-rows/no-rows.mtx no-rows/no-rows-b.mtx no-rows/mask-random.txt no-rows/plus-pair/random.expected.txt 0
+no-rows/plus-second/none plus-second none no-rows/no-rows.mtx no-rows/no-rows-b.mtx - no-rows/plus-second/none.expected.txt -
+no-rows/plus-second/random plus-second random no-rows/no-rows.mtx no-rows/no-rows-b.mtx no-rows/mask-random.txt no-rows/plus-second/random.expected.txt 0
+no-inner/plus-times/none plus-times none no-inner/no-inner.mtx no-inner/no-inner-b.mtx - no-inner/plus-times/none.expected.txt -
+no-inner/plus-times/ones plus-times ones no-inner/no-inner.mtx no-inner/no-inner-b.mtx no-inner/mask-ones.txt no-inner/plus-times/ones.expected.txt 0
+no-inner/plus-pair/none plus-pair none no-inner/no-inner.mtx no-inner/no-inner-b.mtx - no-inner/plus-pair/none.expected.txt -
+no-inner/plus-pair/ones plus-pair ones no-inner/no-inner.mtx no-inner/no-inner-b.mtx no-inner/mask-ones.txt no-inner/plus-pair/ones.expected.txt 0
+no-inner/plus-second/none plus-second none no-inner/no-inner.mtx no-inner/no-inner-b.mtx - no-inner/plus-second/none.expected.txt -
+no-inner/plus-second/ones plus-second ones no-inner/no-inner.mtx no-inner/no-inner-b.mtx no-inner/mask-ones.txt no-inner/plus-second/ones.expected.txt 0
+no-columns/plus-times/none plus-times none no-columns/no-columns.mtx no-columns/no-columns-b.mtx - no-columns/plus-times/none.expected.txt -
+no-columns/plus-times/random plus-times random no-columns/no-columns.mtx no-columns/no-columns-b.mtx no-columns/mask-random.txt no-columns/plus-times/random.expected.txt 0
+no-columns/plus-pair/none plus-pair none no-columns/no-columns.mtx no-columns/no-columns-b.mtx - no-columns/plus-pair/none.expected.txt -
+no-columns/plus-pair/random plus-pair random no-columns/no-columns.mtx no-columns/no-columns-b.mtx no-columns/mask-random.txt no-columns/plus-pair/random.expected.txt 0
+no-columns/plus-second/none plus-second none no-columns/no-columns.mtx no-columns/no-columns-b.mtx - no-columns/plus-second/none.expected.txt -
+no-columns/plus-second/random plus-second random no-columns/no-columns.mtx no-columns/no-columns-b.mtx no-columns/mask-random.txt no-columns/plus-second/random.expected.txt 0
+long-row/plus-times/none plus-times none long-row/long-row.mtx long-row/long-row-b.mtx - long-row/plus-times/none.expected.txt -
+long-row/plus-times/random plus-times random long-row/long-row.mtx long-row/long-row-b.mtx long-row/mask-random.txt long-row/plus-times/random.expected.txt 1000
+long-row/plus-pair/none plus-pair none long-row/long-row.mtx long-row/long-row-b.mtx - long-row/plus-pair/none.expected.txt -
+long-row/plus-pair/random plus-pair random long-row/long-row.mtx long-row/long-row-b.mtx long-row/mask-random.txt long-row/plus-pair/random.expected.txt 1000
+long-row/plus-second/none plus-second none long-row/long-row.mtx long-row/long-row-b.mtx - long-row/plus-second/none.expected.txt -
+long-row/plus-second/random plus-second random long-row/long-row.mtx long-row/long-row-b.mtx long-row/mask-random.txt long-row/plus-second/random.expected.txt 1000
+hub/plus-times/none plus-times none hub/hub.mtx hub/hub-b.mtx - hub/plus-times/none.expected.txt -
+hub/plus-times/random plus-times random hub/hub.mtx hub/hub-b.mtx hub/mask-random.txt hub/plus-times/random.expected.txt 965
+hub/plus-pair/none plus-pair none hub/hub.mtx hub/hub-b.mtx - hub/plus-pair/none.expected.txt -
+hub/plus-pair/random plus-pair random hub/hub.mtx hub/hub-b.mtx hub/mask-random.txt hub/plus-pair/random.expected.txt 965
+hub/plus-second/none plus-second none hub/hub.mtx hub/hub-b.mtx - hub/plus-second/none.expected.txt -
+hub/plus-second/random plus-second random hub/hub.mtx hub/hub-b.mtx hub/mask-random.txt hub/plus-second/random.expected.txt 965

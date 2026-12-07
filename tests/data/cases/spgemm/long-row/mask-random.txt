@@ -1,0 +1,6 @@
+sagmal-matrix 1 pattern 3 4
+0 1
+1 2
+1 3
+2 1
+2 2

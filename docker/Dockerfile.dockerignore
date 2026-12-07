@@ -1,0 +1,7 @@
+# The build context of docker/Dockerfile gets only these three files. All other
+# files stay out, also the folder hidden/ (docs/decisions.md, ADR-006 and
+# ADR-007: the image is public).
+*
+!cmake/SagmalDependencies.cmake
+!cmake/SagmalScripts.cmake
+!cmake/install_kokkos.cmake

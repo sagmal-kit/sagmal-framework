@@ -1,0 +1,3 @@
+%%MatrixMarket matrix coordinate integer general
+% Small case of K1: a matrix with no row (0 x 4).
+0 4 0

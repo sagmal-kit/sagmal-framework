@@ -1,0 +1,6 @@
+%%MatrixMarket matrix coordinate integer symmetric
+% A path of four vertices with the weights 1, 2 and 3.
+4 4 3
+2 1 1
+3 2 2
+4 3 3

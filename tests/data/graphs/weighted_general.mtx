@@ -1,0 +1,11 @@
+%%MatrixMarket matrix coordinate real general
+% One self-loop, one arc two times, one arc without its reverse,
+% and one edge with different weights in the two directions.
+% All weights are integers from 1 to 1024 (ADR-005, point 5).
+4 4 6
+2 2 1.0
+1 2 2.0
+1 2 5.0
+3 4 1.0
+4 1 2
+1 4 3

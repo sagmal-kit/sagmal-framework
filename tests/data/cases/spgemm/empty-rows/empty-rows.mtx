@@ -1,0 +1,11 @@
+%%MatrixMarket matrix coordinate integer general
+% Small case of K2: A of empty-rows, 6 x 4; the rows 0, 2 and 5 (0-based)
+% have no entry.
+6 4 7
+2 1 2
+2 2 9
+2 4 4
+4 2 6
+4 3 3
+5 1 1
+5 3 8

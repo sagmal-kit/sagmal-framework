@@ -1,0 +1,7 @@
+# Format of the C++ code of the framework, for clang-format 18. CI checks it
+# (.github/workflows/ci.yml). The style is the one of the code blocks in
+# docs/architecture.md, section 10.
+BasedOnStyle: Google
+ColumnLimit: 100
+DerivePointerAlignment: false
+PointerAlignment: Left

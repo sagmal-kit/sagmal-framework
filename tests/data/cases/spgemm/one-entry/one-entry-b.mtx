@@ -1,0 +1,5 @@
+%%MatrixMarket matrix coordinate integer general
+% Small case of K2: B of one-entry, 5 x 5 with the one entry (3, 2) (0-based),
+% so C has the one entry (1, 2) with one product.
+5 5 1
+4 3 7

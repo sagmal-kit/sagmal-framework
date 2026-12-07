@@ -1,0 +1,3 @@
+%%MatrixMarket matrix coordinate integer general
+% Small case of K2: B of no-columns, 4 x 0, so the result has no column.
+4 0 0

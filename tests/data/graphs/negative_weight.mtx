@@ -1,0 +1,7 @@
+%%MatrixMarket matrix coordinate real general
+% A value of -1: refused with the weight check, accepted as a pattern.
+3 3 4
+1 2 1.0
+2 1 -1
+2 3 1
+3 2 1

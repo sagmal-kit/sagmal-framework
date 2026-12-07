@@ -1,0 +1,34 @@
+// The version of the framework and of its student-facing interface, as three
+// numbers (semantic versioning, rules/layer-2/library.md). The versions are
+// 0.x before the hand-out to the students and 1.0.0 at the hand-out
+// (docs/architecture.md, section 7).
+//
+// CMake makes sagmal/version.hpp from sagmal/version.hpp.in with the version
+// in project() of CMakeLists.txt. Change the version there, not in the made
+// file.
+
+#pragma once
+
+#include <string_view>
+
+// The three numbers for a check in the preprocessor, for example
+// #if SAGMAL_VERSION_MAJOR >= 1
+// clang-format would put a space before the last @ of each placeholder.
+// clang-format off
+#define SAGMAL_VERSION_MAJOR @PROJECT_VERSION_MAJOR@
+#define SAGMAL_VERSION_MINOR @PROJECT_VERSION_MINOR@
+#define SAGMAL_VERSION_PATCH @PROJECT_VERSION_PATCH@
+// clang-format on
+
+namespace sagmal {
+
+// A new major number: the interface changed, and student code can break.
+inline constexpr int version_major = SAGMAL_VERSION_MAJOR;
+// A new minor number: the interface has additions. Student code still compiles.
+inline constexpr int version_minor = SAGMAL_VERSION_MINOR;
+// A new patch number: a defect is repaired. The interface did not change.
+inline constexpr int version_patch = SAGMAL_VERSION_PATCH;
+// The three numbers as text, for example "0.1.0".
+inline constexpr std::string_view version_string = "@PROJECT_VERSION@";
+
+}  // namespace sagmal

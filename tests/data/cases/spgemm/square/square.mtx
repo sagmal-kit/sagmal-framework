@@ -1,0 +1,19 @@
+%%MatrixMarket matrix coordinate integer general
+% Small case of K2: a 6 x 6 matrix that is not symmetric, with two diagonal
+% entries (1, 1) and (4, 4) (0-based). B is A: the case calculates A times A,
+% also with the mask a (the pattern of A), as on a graph.
+6 6 14
+1 2 3
+1 6 1024
+2 2 7
+2 4 12
+3 1 5
+3 5 900
+4 6 2
+5 5 1
+5 1 64
+5 3 33
+6 4 511
+6 1 8
+4 2 6
+2 1 9

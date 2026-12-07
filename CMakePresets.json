@@ -1,0 +1,117 @@
+{
+  "version": 5,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 24,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "description": "Common settings. cmake/SagmalKokkos.cmake selects the installed Kokkos or the download.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "host-debug",
+      "inherits": "base",
+      "displayName": "Host, debug",
+      "description": "Debug build with the Kokkos backends Serial and OpenMP.",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "host-release",
+      "inherits": "base",
+      "displayName": "Host, release",
+      "description": "Optimized build with the Kokkos backends Serial and OpenMP.",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "host-sanitize",
+      "inherits": "base",
+      "displayName": "Host, sanitizers",
+      "description": "Debug build with the sanitizers address and undefined (ADR-009, point 8; ADR-011).",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "SAGMAL_SANITIZERS": "address;undefined"
+      }
+    },
+    {
+      "name": "gpu-release",
+      "inherits": "base",
+      "displayName": "GPU, release",
+      "description": "Optimized build with the Kokkos backends Serial, OpenMP and Cuda. It needs an installed Kokkos with Cuda in SAGMAL_KOKKOS_CUDA_ROOT, as in the course image.",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "SAGMAL_ENABLE_CUDA": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "host-debug",
+      "configurePreset": "host-debug"
+    },
+    {
+      "name": "host-release",
+      "configurePreset": "host-release"
+    },
+    {
+      "name": "host-sanitize",
+      "configurePreset": "host-sanitize"
+    },
+    {
+      "name": "gpu-release",
+      "configurePreset": "gpu-release"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "description": "The standard run: all tests without the label slow.",
+      "filter": {
+        "exclude": {
+          "label": "slow"
+        }
+      },
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "host-debug",
+      "inherits": "base",
+      "configurePreset": "host-debug"
+    },
+    {
+      "name": "host-release",
+      "inherits": "base",
+      "configurePreset": "host-release"
+    },
+    {
+      "name": "host-sanitize",
+      "inherits": "base",
+      "configurePreset": "host-sanitize",
+      "environment": {
+        "UBSAN_OPTIONS": "print_stacktrace=1"
+      }
+    },
+    {
+      "name": "gpu-release",
+      "inherits": "base",
+      "configurePreset": "gpu-release"
+    }
+  ]
+}

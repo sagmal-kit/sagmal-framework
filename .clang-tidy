@@ -1,0 +1,48 @@
+# Static analysis of the framework code, for clang-tidy 18. CI runs it during
+# the build (SAGMAL_CLANG_TIDY=ON) and makes each finding an error.
+#
+# Checks that are off, with the reason:
+# - bugprone-easily-swappable-parameters: a kernel takes several matrices and
+#   vectors of the same type.
+# - cert-err58-cpp: each GoogleTest test registers itself in a static object.
+# - clang-analyzer-cplusplus.NewDeleteLeaks: it reports a leak for each
+#   Kokkos::View that allocates memory. Kokkos keeps the pointer to the
+#   allocation with flag bits in an integer, which the analyzer does not
+#   follow. It reports the leak in a header of Kokkos, because the path
+#   starts in the code of the framework. LeakSanitizer in the build with
+#   sanitizers finds real leaks (ADR-011).
+# - misc-include-cleaner: it does not know the Kokkos and GoogleTest headers
+#   that a header includes for the user.
+# - misc-non-private-member-variables-in-classes: the student interface uses
+#   structs with public members (docs/architecture.md, section 10).
+# - modernize-macro-to-enum: the version macros are for #if checks.
+# - modernize-use-trailing-return-type: a style that the framework does not use.
+# - readability-identifier-length, readability-magic-numbers: short names
+#   and numbers are normal in tests and in matrix code.
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  cert-*,
+  -cert-err58-cpp,
+  clang-analyzer-*,
+  -clang-analyzer-cplusplus.NewDeleteLeaks,
+  concurrency-*,
+  misc-*,
+  -misc-include-cleaner,
+  -misc-non-private-member-variables-in-classes,
+  modernize-*,
+  -modernize-macro-to-enum,
+  -modernize-use-trailing-return-type,
+  performance-*,
+  portability-*,
+  readability-*,
+  -readability-identifier-length,
+  -readability-magic-numbers
+# Report findings in the headers of the framework, not in the headers of
+# Kokkos or GoogleTest (the build includes those as system headers).
+HeaderFilterRegex: '/(include|src|tests)/'
+CheckOptions:
+  # The macros of GoogleTest make each test look complex.
+  - key: readability-function-cognitive-complexity.IgnoreMacros
+    value: true

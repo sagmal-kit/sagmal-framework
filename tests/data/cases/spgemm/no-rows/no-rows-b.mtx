@@ -1,0 +1,5 @@
+%%MatrixMarket matrix coordinate integer general
+% Small case of K2: B of no-rows, 3 x 4.
+3 4 2
+1 2 4
+3 4 9

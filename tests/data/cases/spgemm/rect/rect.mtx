@@ -1,0 +1,12 @@
+%%MatrixMarket matrix coordinate integer general
+% Small case of K2: A of rect, 4 x 6. A is not square and not B; C(0, 1)
+% gets three products, and C(0, 0) is outside the mask random.
+4 6 8
+1 2 3
+1 3 5
+1 5 2
+2 1 7
+2 6 11
+3 3 1024
+3 4 4
+4 2 9

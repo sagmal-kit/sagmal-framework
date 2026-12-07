@@ -1,0 +1,7 @@
+# git archive writes the commit into this file, so the build data of an
+# archive know their commit (docs/architecture.md, 13.12).
+/cmake/source_commit.txt export-subst
+
+# The CSV files of the runner end each line with CRLF (RFC 4180, ADR-004,
+# point 8). git does not change their line ends.
+*.csv -text

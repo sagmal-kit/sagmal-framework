@@ -1,0 +1,429 @@
+# CI of the framework (docs/architecture.md, section 8): the format check,
+# and builds with GCC and Clang on the Kokkos backends Serial and OpenMP, with
+# Kokkos Kernels and LAPACK (ADR-001, points 4 and 6). CI has no GPU. Each
+# build treats a warning in the framework code as an error (ADR-007,
+# point 4). Two builds use the minimum compilers (ADR-007, point 2). One
+# build uses the sanitizers (ADR-009, point 8, and ADR-011).
+#
+# The remote of the development repository is private, so CI builds the
+# hidden folder there and runs all tests (ADR-006, point 6). The public
+# version has no hidden folder, and its CI skips the steps of the public
+# tree. The workflows are public files: they name no file of the hidden
+# folder, and they upload no artifact. Four builds make one more check each:
+# the SciPy check of the reference data (ADR-013, point 3.3), the public tree
+# (ADR-006, point 2), a build without the tests, and the LeakSanitizer
+# suppression in each runner and Kokkos test program (ADR-011).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  format:
+    name: Format (clang-format 18)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install clang-format
+        run: |
+          python3 -m venv "$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/tools/bin/pip" install --retries 2 --quiet clang-format==18.1.8
+      - name: Check the format
+        run: >
+          git ls-files -z -- '*.cpp' '*.hpp' '*.hpp.in'
+          | xargs -0 --no-run-if-empty "$RUNNER_TEMP/tools/bin/clang-format" --dry-run --Werror
+
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # GCC 12 is the compiler of the course image. This build also uses
+          # the minimum CMake of ADR-007 and downloads Kokkos and Kokkos
+          # Kernels (ADR-001). It has NumPy and SciPy, so it runs the SciPy
+          # check of the reference data (ADR-013, point 3.3).
+          - name: GCC 12, release, CMake 3.24, Kokkos download
+            cc: gcc-12
+            cxx: g++-12
+            preset: host-release
+            minimum_cmake: true
+            scipy: true
+          # The minimum compilers of ADR-007, point 2. Ubuntu 24.04 has
+          # GCC 10.5, the last release of GCC 10. This build also checks the
+          # public tree (ADR-006, point 2).
+          - name: GCC 10, release, minimum compiler
+            cc: gcc-10
+            cxx: g++-10
+            preset: host-release
+            installed_kokkos: true
+            packages: g++-10
+            public_tree: true
+          # Clang 14 cannot compile Kokkos 5.2.2 with the C++ library of
+          # GCC 14, which Clang selects on Ubuntu 24.04. Ubuntu 22.04 has the
+          # library of GCC 12. GitHub retires this runner on 2027-04-17.
+          # Runs fail on four days from 2027-03-23 (actions/runner-images,
+          # issue 14254).
+          - name: Clang 14, release, minimum compiler
+            runner: ubuntu-22.04
+            cc: clang-14
+            cxx: clang++-14
+            preset: host-release
+            installed_kokkos: true
+            packages: clang-14 libomp-14-dev
+          # This build also builds the full repository without the tests.
+          - name: GCC 14, debug, coverage
+            cc: gcc-14
+            cxx: g++-14
+            gcov: gcov-14
+            preset: host-debug
+            installed_kokkos: true
+            coverage: true
+            cmake_args: -DSAGMAL_COVERAGE=ON
+            no_tests: true
+          - name: Clang 18, debug, clang-tidy
+            cc: clang-18
+            cxx: clang++-18
+            preset: host-debug
+            installed_kokkos: true
+            packages: libomp-18-dev
+            cmake_args: -DSAGMAL_CLANG_TIDY=ON
+          # libclang-rt-18-dev has the runtime libraries of the sanitizers.
+          # This build also checks the LeakSanitizer suppression (ADR-011).
+          - name: Clang 18, sanitizers
+            cc: clang-18
+            cxx: clang++-18
+            preset: host-sanitize
+            installed_kokkos: true
+            packages: libomp-18-dev libclang-rt-18-dev
+    env:
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # liblapack-dev: LAPACK and BLAS for Kokkos Kernels (ADR-001, point 6),
+      # in each build.
+      - name: Install packages
+        run: |
+          sudo apt-get -o Acquire::Retries=2 update
+          sudo apt-get -o Acquire::Retries=2 install --yes --no-install-recommends \
+            liblapack-dev ${{ matrix.packages }}
+
+      - name: Install CMake 3.24.4
+        if: matrix.minimum_cmake
+        run: |
+          archive=cmake-3.24.4-linux-x86_64.tar.gz
+          url="https://github.com/Kitware/CMake/releases/download/v3.24.4/$archive"
+          curl --fail --location --silent --show-error --proto '=https' --retry 2 \
+            --output "$RUNNER_TEMP/$archive" "$url" \
+            || { echo "[FAIL] Cannot download $url" >&2; exit 1; }
+          echo "cac77d28fb8668c179ac02c283b058aeb846fe2133a57d40b503711281ed9f19  $RUNNER_TEMP/$archive" \
+            | sha256sum --check --quiet \
+            || { echo "[FAIL] The SHA-256 hash of $url is wrong." >&2; exit 1; }
+          tar --extract --gzip --file "$RUNNER_TEMP/$archive" --directory "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/cmake-3.24.4-linux-x86_64/bin" >> "$GITHUB_PATH"
+
+      # An installed Kokkos and Kokkos Kernels keep the builds short (ADR-006,
+      # "Not checked and open"). The cache key changes with the runner, the
+      # compiler, the versions and options (SagmalDependencies.cmake) and the
+      # install script.
+      - name: Restore the installed Kokkos and Kokkos Kernels
+        if: matrix.installed_kokkos
+        id: kokkos-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/kokkos
+          key: kokkos-${{ matrix.runner || 'ubuntu-24.04' }}-${{ matrix.cxx }}-${{ hashFiles('cmake/SagmalDependencies.cmake', 'cmake/SagmalScripts.cmake', 'cmake/install_kokkos.cmake') }}
+
+      - name: Install Kokkos and Kokkos Kernels
+        if: matrix.installed_kokkos && steps.kokkos-cache.outputs.cache-hit != 'true'
+        run: cmake -DPREFIX="$RUNNER_TEMP/kokkos" -DBACKENDS="SERIAL;OPENMP" -P cmake/install_kokkos.cmake
+
+      # SagmalKokkosKernels.cmake finds Kokkos Kernels in the folder of the
+      # installed Kokkos.
+      - name: Select the installed Kokkos
+        if: matrix.installed_kokkos
+        run: echo "SAGMAL_KOKKOS_HOST_ROOT=$RUNNER_TEMP/kokkos" >> "$GITHUB_ENV"
+
+      # FetchContent makes only one attempt after an HTTP error. This script
+      # makes up to three and checks the SHA-256 hash
+      # (rules/layer-0/resilience.md, part 3). The job with the Kokkos
+      # download keeps the download of Kokkos and Kokkos Kernels in
+      # FetchContent, because it tests that path (ADR-001).
+      - name: Download GoogleTest
+        run: cmake -DDEST="$RUNNER_TEMP/sources" -DPACKAGES=googletest -P cmake/fetch_sources.cmake
+
+      # NumPy and SciPy for the SciPy check of the reference data (ADR-013,
+      # point 3.3). The tests take this Python from the cache variable
+      # SAGMAL_PYTHON. The import stops the job here if a package does not
+      # load.
+      - name: Install NumPy and SciPy
+        if: matrix.scipy
+        run: |
+          python3 -m venv "$RUNNER_TEMP/scipy"
+          "$RUNNER_TEMP/scipy/bin/pip" install --retries 2 --quiet numpy==2.5.0 scipy==1.18.0
+          "$RUNNER_TEMP/scipy/bin/python" -I -c "import numpy, scipy.sparse"
+          echo "SAGMAL_SCIPY_PYTHON=$RUNNER_TEMP/scipy/bin/python" >> "$GITHUB_ENV"
+
+      - name: Configure
+        run: |
+          cmake --version | head -n 1
+          # The Python with NumPy and SciPy, only in the build that has them.
+          python_args=()
+          if [ -n "${SAGMAL_SCIPY_PYTHON:-}" ]; then
+            python_args=("-DSAGMAL_PYTHON=$SAGMAL_SCIPY_PYTHON")
+          fi
+          cmake --preset ${{ matrix.preset }} -DSAGMAL_WARNINGS_AS_ERRORS=ON \
+            -DFETCHCONTENT_SOURCE_DIR_GOOGLETEST="$RUNNER_TEMP/sources/googletest" ${{ matrix.cmake_args }} \
+            "${python_args[@]}"
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+
+      # The hidden folder adds its tests only with SAGMAL_BUILD_TESTS, so it
+      # must not break a build without the tests (docs/architecture.md,
+      # section 4). This build of the full repository has no tests and needs
+      # no GoogleTest.
+      - name: Build without the tests
+        if: matrix.no_tests
+        run: |
+          cmake --preset ${{ matrix.preset }} -B "$RUNNER_TEMP/no-tests" -DSAGMAL_BUILD_TESTS=OFF \
+            -DSAGMAL_WARNINGS_AS_ERRORS=ON
+          cmake --build "$RUNNER_TEMP/no-tests"
+
+      # The address sanitizer of older compilers (for example GCC 12) can stop
+      # a test at random when the kernel randomizes the mmap addresses with
+      # more than 28 bits. With 28 bits, the result does not depend on the
+      # runner.
+      - name: Limit the address randomization for the sanitizers
+        if: matrix.preset == 'host-sanitize'
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
+
+      # The default shell of a step has no pipefail. Without it, the step
+      # would take the exit code of tee, not of ctest.
+      - name: Test
+        run: |
+          set -o pipefail
+          ctest --preset ${{ matrix.preset }} | tee "$RUNNER_TEMP/ctest.log"
+
+      # The build with NumPy and SciPy must run each hidden test. A skipped
+      # SciPy check would hide a broken Python environment.
+      - name: Check that no hidden test was skipped
+        if: matrix.scipy
+        run: |
+          if grep -E ' - hidden_[^ ]+ \(Skipped\)$' "$RUNNER_TEMP/ctest.log"; then
+            echo "[FAIL] A hidden test was skipped, although NumPy and SciPy are installed." >&2
+            exit 1
+          fi
+          echo "[OK] No hidden test was skipped." >&2
+
+      # Each runner program and each Kokkos test program must define the
+      # LeakSanitizer suppression of the OBJECT library sagmal_lsan (ADR-011;
+      # docs/architecture.md, 13.8). A linker drops it without a message
+      # from a static library. The address sanitizer has a weak default of
+      # the same function, so the check asks for a strong definition (T). A
+      # runner defines sagmal::run_main. A Kokkos test program runs the tests
+      # with KOKKOS_NUM_THREADS.
+      - name: Check the LeakSanitizer suppression
+        if: matrix.preset == 'host-sanitize'
+        run: |
+          # grep reads all output of nm (no -q), so nm never stops on a
+          # closed pipe.
+          build=build/${{ matrix.preset }}
+          find "$build" -path "$build/_deps" -prune -o -type f -perm -u+x -print \
+            | while IFS= read -r file; do
+                if nm --defined-only --demangle "$file" 2>/dev/null | grep -F ' sagmal::run_main(' > /dev/null; then
+                  echo "$file"
+                fi
+              done > "$RUNNER_TEMP/runners.txt"
+          ctest --preset ${{ matrix.preset }} --show-only=json-v1 > "$RUNNER_TEMP/tests.json"
+          python3 - "$RUNNER_TEMP/tests.json" > "$RUNNER_TEMP/kokkos-tests.txt" <<'EOF'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as file:
+              tests = json.load(file)["tests"]
+          programs = set()
+          for test in tests:
+              properties = {p["name"]: p["value"] for p in test.get("properties", [])}
+              environment = properties.get("ENVIRONMENT", [])
+              if "command" in test and any(v.startswith("KOKKOS_NUM_THREADS=") for v in environment):
+                  programs.add(test["command"][0])
+          print("\n".join(sorted(programs)))
+          EOF
+          if [ ! -s "$RUNNER_TEMP/runners.txt" ] || [ -z "$(tr -d '[:space:]' < "$RUNNER_TEMP/kokkos-tests.txt")" ]; then
+            echo "[FAIL] The check found no runner program or no Kokkos test program." >&2
+            exit 1
+          fi
+          missing=0
+          while IFS= read -r program; do
+            if ! nm --defined-only "$program" | grep -E ' T __lsan_default_suppressions$' > /dev/null; then
+              echo "[FAIL] $program does not define the LeakSanitizer suppression." >&2
+              missing=1
+            fi
+          done < <(sort -u "$RUNNER_TEMP/runners.txt" "$RUNNER_TEMP/kokkos-tests.txt")
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+          echo "[OK] $(wc -l < "$RUNNER_TEMP/runners.txt") runner programs and" \
+            "$(wc -l < "$RUNNER_TEMP/kokkos-tests.txt") Kokkos test programs define the suppression." >&2
+
+      # The public version (ADR-006, point 2): `git archive` leaves out the
+      # paths with export-ignore in .gitattributes. The step reads these
+      # paths from .gitattributes, so this file repeats none of them. Each
+      # path must exist here and must be absent in the archive. No public
+      # file may name a file of the hidden folder; the one exception is the
+      # line of the root CMakeLists.txt that adds the folder only if its
+      # CMakeLists.txt exists (ADR-006, point 1). The list of the hidden
+      # files comes from git, so this file names none of them.
+      - name: Export the public tree
+        if: matrix.public_tree && hashFiles('hidden/**') != ''
+        run: |
+          set -o pipefail
+          public="$RUNNER_TEMP/public"
+          mkdir -p "$public"
+          git archive --format=tar HEAD | tar --extract --directory "$public"
+          ignored=$(sed -n 's|^/\{0,1\}\([^#[:space:]][^[:space:]]*\)[[:space:]][[:space:]]*export-ignore$|\1|p' .gitattributes)
+          if [ -z "$ignored" ]; then
+            echo "[FAIL] .gitattributes has no export-ignore line." >&2
+            exit 1
+          fi
+          failed=0
+          for path in $ignored; do
+            if [ ! -e "$path" ]; then
+              echo "[FAIL] The export-ignore path $path does not exist in the repository." >&2
+              failed=1
+            elif [ -e "$public/$path" ]; then
+              echo "[FAIL] The public tree contains the export-ignore path $path." >&2
+              failed=1
+            fi
+          done
+          folder=hidden
+          while IFS= read -r file; do
+            hits=$(grep -rlF -- "$file" "$public" || true)
+            if [ "$file" = "$folder/CMakeLists.txt" ]; then
+              hits=$(grep -vxF "$public/CMakeLists.txt" <<< "$hits" || true)
+            fi
+            if [ -n "$hits" ]; then
+              echo "[FAIL] Public files name $file:" >&2
+              echo "$hits" >&2
+              failed=1
+            fi
+          done < <(git ls-files -- "$folder")
+          exit "$failed"
+
+      # A test of ADR-006, point 2: the exported tree builds and passes its
+      # tests without the hidden folder.
+      - name: Build and test the public tree
+        if: matrix.public_tree && hashFiles('hidden/**') != ''
+        working-directory: ${{ runner.temp }}/public
+        run: |
+          cmake --preset ${{ matrix.preset }} -DSAGMAL_WARNINGS_AS_ERRORS=ON \
+            -DFETCHCONTENT_SOURCE_DIR_GOOGLETEST="$RUNNER_TEMP/sources/googletest" ${{ matrix.cmake_args }}
+          cmake --build --preset ${{ matrix.preset }}
+          ctest --preset ${{ matrix.preset }}
+
+      # ADR-014, point 4: the student template builds against the public
+      # tree. Its runner lists the kernels, and the skeleton fails a small
+      # case with exit code 1.
+      - name: Build the student template against the public tree
+        if: matrix.public_tree && hashFiles('hidden/**') != '' && hashFiles('template/CMakeLists.txt') != ''
+        run: |
+          build="$RUNNER_TEMP/template-build"
+          cmake -S template -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DSAGMAL_WARNINGS_AS_ERRORS=ON \
+            -DFETCHCONTENT_SOURCE_DIR_SAGMAL="$RUNNER_TEMP/public" ${{ matrix.cmake_args }}
+          cmake --build "$build"
+          "$build/runner" --list > "$RUNNER_TEMP/template-list.txt"
+          for part in spmv spgemm; do
+            if ! grep -q "^$part " "$RUNNER_TEMP/template-list.txt"; then
+              echo "[FAIL] The runner of the template does not list the part $part." >&2
+              exit 1
+            fi
+          done
+          code=0
+          "$build/runner" --part spmv --mode seq --case unsymmetric/plus-times/none --repetitions 1 \
+            > /dev/null || code=$?
+          if [ "$code" -ne 1 ]; then
+            echo "[FAIL] The skeleton run gave exit code $code, not 1." >&2
+            exit 1
+          fi
+          echo "[OK] The student template builds against the public tree." >&2
+
+      # Each hidden test has a name that starts with hidden_, so
+      # `ctest -E '^hidden_'` runs exactly the tests of the public version.
+      # The public version can also hold back a problem (ADR-014): the
+      # folder src/problems/<problem> is then absent in the public tree, and
+      # the name of each test of that problem starts with <problem>_. The two
+      # lists of test names must be equal.
+      - name: Compare the tests of the public tree
+        if: matrix.public_tree && hashFiles('hidden/**') != ''
+        run: |
+          excluded='hidden_'
+          for folder in src/problems/*/; do
+            problem=$(basename "$folder")
+            if [ ! -d "$RUNNER_TEMP/public/src/problems/$problem" ]; then
+              echo "[INFO] The public tree holds back the problem $problem." >&2
+              excluded="$excluded|${problem}_"
+            fi
+          done
+          ctest --preset ${{ matrix.preset }} --show-only -E "^($excluded)" > "$RUNNER_TEMP/list-full.txt"
+          (cd "$RUNNER_TEMP/public" && ctest --preset ${{ matrix.preset }} --show-only) \
+            > "$RUNNER_TEMP/list-public.txt"
+          sed -n 's/^ *Test *#[0-9]*: //p' "$RUNNER_TEMP/list-full.txt" | sort > "$RUNNER_TEMP/tests-full.txt"
+          sed -n 's/^ *Test *#[0-9]*: //p' "$RUNNER_TEMP/list-public.txt" | sort > "$RUNNER_TEMP/tests-public.txt"
+          if [ ! -s "$RUNNER_TEMP/tests-public.txt" ]; then
+            echo "[FAIL] The public tree has no tests." >&2
+            exit 1
+          fi
+          if ! diff "$RUNNER_TEMP/tests-full.txt" "$RUNNER_TEMP/tests-public.txt" >&2; then
+            echo "[FAIL] The tests of the public tree differ from the public tests of the full build." >&2
+            exit 1
+          fi
+          echo "[OK] $(wc -l < "$RUNNER_TEMP/tests-public.txt") tests in both lists." >&2
+
+      # rules/layer-1/test-discipline.md: line coverage of the framework code
+      # (include/, src/). The maturity level DEVELOPMENT (AGENTS.md) gives the
+      # minimum as a warning, not as a failure.
+      - name: Line coverage
+        if: matrix.coverage
+        run: |
+          python3 -m venv "$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/tools/bin/pip" install --retries 2 --quiet gcovr==8.8
+          # --merge-lines: the 60 % of rules/layer-1/test-discipline.md counts source lines; without it each template instance counts.
+          "$RUNNER_TEMP/tools/bin/gcovr" --root . --gcov-executable ${{ matrix.gcov }} --merge-lines \
+            --filter 'include/' --filter 'src/' \
+            --print-summary --json-summary "$RUNNER_TEMP/coverage.json" build/${{ matrix.preset }}
+          python3 - "$RUNNER_TEMP/coverage.json" <<'EOF'
+          import json
+          import sys
+
+          limit = 60  # percent of the lines, maturity level DEVELOPMENT
+          with open(sys.argv[1], encoding="utf-8") as file:
+              summary = json.load(file)
+          # The markers go to stderr (rules/layer-0/terminal-output.md). The
+          # workflow command ::warning:: stays on stdout, where GitHub reads it.
+          if summary["line_total"] == 0:
+              print("[INFO] The framework code has no lines to measure yet.", file=sys.stderr)
+          elif summary["line_percent"] < limit:
+              print(f"::warning::[WARN] Line coverage {summary['line_percent']} % is below {limit} %.")
+          else:
+              print(f"[OK] Line coverage {summary['line_percent']} %.", file=sys.stderr)
+          EOF

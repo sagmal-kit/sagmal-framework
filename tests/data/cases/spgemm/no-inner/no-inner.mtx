@@ -1,0 +1,3 @@
+%%MatrixMarket matrix coordinate integer general
+% Small case of K2: A of no-inner, 3 x 0: no product at all.
+3 0 0
