@@ -78,7 +78,7 @@ in `~/work/.ssh`, because a restart deletes the usual folder `~/.ssh`.
    ```
 
 3. Copy the line that the command shows. It starts with `ssh-ed25519`.
-4. On GitHub, open **Settings > SSH and GPG keys > New SSH key**.
+4. On GitHub, open in your private repository: **Settings > Deploy Keys > New SSH key**.
 5. Paste the line into the field **Key**, and select **Add SSH key**.
 
 Do this step only one time. In later sessions, the key is still in
